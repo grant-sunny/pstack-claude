@@ -1,5 +1,12 @@
-# Checks that the generated plugins match their sources, then lints, validates, and runs the unit tests.
-# Makes no model calls and needs no secrets. The eval suites run locally; see the README.
+# Checks that the generated plugins match their sources, then runs the eval suites.
+#
+# Every pull request and push to main: build, lint, validate, unit tests, and the routing evals
+# (13 cases, one run each on Opus, about $1.50 at list price). The workflow evals (arena, swarm, interrogate) spawn
+# real subagents and cost more, so they run only by hand: Actions -> ci -> Run workflow -> suite: all.
+#
+# Secret: CLAUDE_CODE_OAUTH_TOKEN, from `claude setup-token`. The evals run on your Claude subscription and
+# count against its usage limits; the dollar figures in the summary are list-price estimates, not charges.
+# Without the secret the evals job is skipped and the build checks still run.
 
 name: ci
 
@@ -9,6 +16,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      suite:
+        description: Eval suite to run
+        type: choice
+        options: [routing, all]
+        default: routing
 
 permissions:
   contents: read
@@ -43,3 +56,62 @@ jobs:
       - run: bun test watch-pr
         working-directory: plugins/pstack/skills/poteto-mode/scripts
 
+  # Job-level `if` can't read secrets, so this job reports whether the token is set.
+  token:
+    runs-on: ubuntu-latest
+    outputs:
+      present: ${{ steps.check.outputs.present }}
+    steps:
+      - id: check
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          if [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No CLAUDE_CODE_OAUTH_TOKEN secret, so the evals are skipped."
+          fi
+
+  evals:
+    needs: [build, token]
+    # Pull requests from forks get no secrets, and the evals need the subscription token.
+    if: needs.token.outputs.present == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install -g @anthropic-ai/claude-code
+      - name: Routing evals
+        run: >-
+          claude plugin eval plugins/pstack --tag routing
+          --trust-plugin --json routing.json --threshold 1 --ablation none --runs 1 -j 4
+          --model opus --no-publish --max-cost-usd 5
+      - name: Sandbox for shell grants
+        if: github.event.inputs.suite == 'all'
+        run: sudo apt-get update && sudo apt-get install -y bubblewrap socat
+      - name: Workflow evals
+        if: github.event.inputs.suite == 'all'
+        run: >-
+          claude plugin eval plugins/pstack --tag workflow
+          --trust-plugin --json workflows.json --threshold 1 --ablation none --runs 1 -j 3
+          --model sonnet --judge-model sonnet --scaffold --allow-tools Bash Write Edit
+          --no-publish --max-cost-usd 15
+      - name: Summary
+        if: always()
+        run: |
+          for f in routing.json workflows.json; do
+            if [ -f "$f" ]; then node scripts/eval-summary.mjs "$f" >> "$GITHUB_STEP_SUMMARY"; fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-results
+          path: |
+            routing.json
+            workflows.json
+          if-no-files-found: ignore

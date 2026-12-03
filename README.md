@@ -67,7 +67,9 @@ Results land in `plugins/pstack/evals/results/`, which the next build deletes.
 
 ## CI
 
-`.github/workflows/ci.yml` checks on every pull request and push to `main` that the built plugins match their sources, then lints, validates, and runs the unit tests. It makes no model calls and needs no secrets. Run the evals locally when you change a skill; `scripts/eval-summary.mjs` turns a `--json` result into a Markdown table.
+`.github/workflows/ci.yml` checks on every pull request and push to `main` that the built plugins match their sources, then lints, validates, and runs the unit tests. Those checks make no model calls.
+
+A second job runs the routing evals once each on Opus. Running the workflow by hand with `suite: all` adds the workflow evals. The evals run on your Claude subscription through the `CLAUDE_CODE_OAUTH_TOKEN` secret and count against your plan's usage limits; the dollar figures they print (about $1.50 for routing) are list-price estimates, not charges. Without the secret, the eval job is skipped. Make the token with `claude setup-token` (good for a year) and store it with `gh secret set CLAUDE_CODE_OAUTH_TOKEN`, which reads it without echoing. `scripts/eval-summary.mjs` turns a `--json` result into the job summary.
 
 ## Try it locally
 
