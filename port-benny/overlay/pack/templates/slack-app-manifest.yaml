@@ -1,0 +1,23 @@
+# Slack app for Benny. Create it at https://api.slack.com/apps -> Create New App -> From a manifest,
+# install it to the workspace, then invite the bot to the source channel and the operations channel.
+# The bot token (xoxb-...) goes into the BENNY_SLACK_BOT_TOKEN repository secret, never into a file or chat.
+display_information:
+  name: benny
+  description: Triages issue reports and reproduces confirmed bugs. Replies only in threads.
+features:
+  bot_user:
+    display_name: benny
+    always_online: false
+oauth_config:
+  scopes:
+    bot:
+      - channels:history   # read reports and threads in public channels
+      - groups:history     # the same for private channels
+      - chat:write         # thread replies, and the operations status message
+      - reactions:read     # see which reports are already claimed
+      - reactions:write    # claim a report
+      - files:read         # read attachments
+settings:
+  org_deploy_enabled: false
+  socket_mode_enabled: false
+  token_rotation_enabled: false

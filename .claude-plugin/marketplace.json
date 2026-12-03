@@ -4,7 +4,7 @@
     "name": "grbellar",
     "url": "https://github.com/grbellar"
   },
-  "description": "Native Claude Code port of Cursor's pstack plugin.",
+  "description": "Native Claude Code port of Cursor's pstack plugin and its benny automation pack.",
   "plugins": [
     {
       "name": "pstack",
@@ -16,6 +16,18 @@
         "principles",
         "review",
         "planning"
+      ]
+    },
+    {
+      "name": "pstack-benny",
+      "source": "./plugins/pstack-benny",
+      "description": "Benny for Claude Code: GitHub Actions jobs that triage each report in a Slack issue channel and reproduce confirmed bugs, with thread-only Slack posts and draft fixes.",
+      "category": "automation",
+      "tags": [
+        "slack",
+        "triage",
+        "github-actions",
+        "automation"
       ]
     }
   ]

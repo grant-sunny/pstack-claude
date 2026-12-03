@@ -1,15 +1,22 @@
 #!/usr/bin/env node
-// Lints plugins/pstack/.
+// Lints plugins/pstack/, or plugins/pstack-benny/ with --plugin pstack-benny.
 //   Frontmatter errors always fail (claude plugin validate does not check values).
 //   Cursor residue is reported; with --strict it fails too.
-// Usage: node scripts/lint.mjs [--strict] [--files]
+// Usage: node scripts/lint.mjs [--plugin pstack-benny] [--strict] [--files]
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const OUT = join(ROOT, "plugins", "pstack");
+const argv = process.argv.slice(2);
+const PLUGIN = argv.includes("--plugin") ? argv[argv.indexOf("--plugin") + 1] : "pstack";
+const PORT = { pstack: "port", "pstack-benny": "port-benny" }[PLUGIN];
+if (!PORT) {
+  console.error(`unknown plugin: ${PLUGIN}`);
+  process.exit(64);
+}
+const OUT = join(ROOT, "plugins", PLUGIN);
 const strict = process.argv.includes("--strict");
 const showFiles = process.argv.includes("--files");
 
@@ -26,7 +33,7 @@ const read = (p) => readFileSync(p, "utf8");
 const ALLOW_FILES = new Set(["LICENSE"]);
 const ALLOW_LINE = /github\.com\/cursor\/plugins|cursor\.com\/blog|ported from|Cursor's pstack|upstream/i;
 // Deliberate mentions, listed per file in port/lint-allow.json.
-const ALLOW_EXACT = JSON.parse(read(join(ROOT, "port", "lint-allow.json"))).allow;
+const ALLOW_EXACT = JSON.parse(read(join(ROOT, PORT, "lint-allow.json"))).allow;
 const allowed = (rel, line) => ALLOW_EXACT.some((a) => a.file === rel && line.includes(a.contains));
 
 const RESIDUE = [
@@ -85,7 +92,7 @@ for (const dir of readdirSync(join(OUT, "skills"))) {
   if (fm.effort && !EFFORTS.has(fm.effort)) errors.push(`${rel}: bad effort "${fm.effort}"`);
   if (fm.context && fm.context !== "fork") errors.push(`${rel}: bad context "${fm.context}"`);
 }
-for (const file of readdirSync(join(OUT, "agents")).filter((f) => f.endsWith(".md"))) {
+for (const file of existsSync(join(OUT, "agents")) ? readdirSync(join(OUT, "agents")).filter((f) => f.endsWith(".md")) : []) {
   const path = join(OUT, "agents", file);
   const rel = relative(OUT, path);
   const fm = frontmatter(path);
@@ -102,7 +109,7 @@ const manifest = JSON.parse(read(join(OUT, ".claude-plugin", "plugin.json")));
 if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(manifest.name)) errors.push(`plugin.json: bad name "${manifest.name}"`);
 
 const hits = new Map(RESIDUE.map(([k]) => [k, []]));
-for (const path of walk(OUT).filter((p) => p.endsWith(".md"))) {
+for (const path of walk(OUT).filter((p) => /\.(md|ya?ml)$/.test(p))) {
   const rel = relative(OUT, path);
   if (ALLOW_FILES.has(rel)) continue;
   read(path).split("\n").forEach((line, i) => {

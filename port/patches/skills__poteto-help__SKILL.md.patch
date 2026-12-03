@@ -60,6 +60,15 @@
  | Strip comments before review, using a reviewer that didn't write them | [`/pstack:no-comments`](../no-comments/SKILL.md) |
  | Clean AI tells out of prose | [`/pstack:unslop`](../unslop/SKILL.md) |
  | Write docs, an RFC, a README, a PR description, or a commit message to a standard | [`/pstack:technical-writing`](../technical-writing/SKILL.md) |
+@@ -100,7 +103,7 @@
+ | Turn their own working habits into a personal mode skill | [`/pstack:automate-me`](../automate-me/SKILL.md) |
+ | Turn what a finished task taught into skill edits | [`/pstack:reflect`](../reflect/SKILL.md) |
+ | Stop agents from repeating the same mistakes in this repo | [`/pstack:correct`](../correct/SKILL.md) |
+-| Build a page whose buttons wake a Grok Bot over a webhook | [`/pstack:make-bot-ui`](../make-bot-ui/SKILL.md) |
++| Build a page whose buttons start a Claude Code routine through its API trigger | [`/pstack:make-bot-ui`](../make-bot-ui/SKILL.md) |
+ | Find their way around pstack | `/pstack:poteto-help` |
+ 
+ If a skill directory next to this one is missing from the table, read its frontmatter and route by its description. The `principle-*` directories are covered under principles below.
 @@ -115,8 +118,7 @@
  
  Not in pstack:

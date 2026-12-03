@@ -1,0 +1,6 @@
+{
+  "allow": [
+    { "file": "pack/FOR_AGENTS.md", "contains": "> Claude Code port. In Cursor, benny is two hosted Cursor Automations" },
+    { "file": "pack/README.md", "contains": "> Claude Code port: the two automations are jobs" }
+  ]
+}

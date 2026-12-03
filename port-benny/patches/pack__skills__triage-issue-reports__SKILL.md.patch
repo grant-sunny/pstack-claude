@@ -1,0 +1,17 @@
+--- a/pack/skills/triage-issue-reports/SKILL.md
++++ b/pack/skills/triage-issue-reports/SKILL.md
+@@ -10,6 +10,14 @@
+ 
+ Load the external Benny configuration supplied by the automation. If the config is missing, malformed, or incomplete, stop without posting or writing to the tracker.
+ 
++## Running in the benny workflow
++
++This run is a job in the target repository's `.github/workflows/benny.yml`, on a GitHub Actions runner. The job prompt names the configuration file and carries the trigger.
++
++- Slack: use only the `benny-slack` tools. `read_thread` reads, `reply` posts a thread reply after its own parent check, and `download_file` saves an attachment and returns its path. The bot token never reaches this run. Never ask for it or look for it.
++- pstack skills named here are user-invoked only, so the Skill tool refuses them. Read `<pstack root>/skills/<name>/SKILL.md` and follow it, where `<pstack root>` is the path on this session's `pstack root:` line.
++- Spawn delegated workers with the Agent tool as `subagent_type: "pstack:reader"`, with the `model` and `effort` of the configured `models.media_review` value for media review, and of `models.triage` otherwise. The workflow's `benny-guard` hook denies every `benny-slack` tool to subagents, and the Slack token is gone from disk after this run's first `benny-slack` call, so do that first call, the thread read, before you delegate.
++
+ ## Hard safety rules
+ 
+ - The source channel and root thread coordinates are immutable.

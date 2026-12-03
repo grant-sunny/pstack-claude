@@ -1,0 +1,19 @@
+{
+  "name": "pstack-benny",
+  "displayName": "pstack benny",
+  "description": "Benny for Claude Code: two GitHub Actions jobs for a Slack issue channel. One triages each report, the other reproduces confirmed bugs and may open a draft fix. Port of pstack's benny automation pack.",
+  "author": {
+    "name": "Lauren Tan"
+  },
+  "license": "MIT",
+  "keywords": [
+    "slack",
+    "triage",
+    "automation",
+    "github-actions"
+  ],
+  "homepage": "https://github.com/grbellar/pstack-claude",
+  "repository": "https://github.com/grbellar/pstack-claude",
+  "version": "0.15.50-claude.0",
+  "icon": ".claude-plugin/icon.png"
+}

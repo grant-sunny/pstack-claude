@@ -1,0 +1,164 @@
+# Benny: triage each new report in a Slack channel, then try to reproduce and fix confirmed bugs.
+# Installed by pstack-benny's setup. Copy to .github/workflows/benny.yml in the target repository.
+#
+# Triggers:
+#   schedule            polls the source channel every 5 minutes (only while the BENNY_ENABLED variable is "true")
+#   repository_dispatch event_type "benny-report", client_payload {"channel": "C..", "ts": ".."}, sent by a relay
+#   workflow_dispatch   one report by hand, for the thread-safety test
+# Each report is claimed with a reaction, so no trigger handles a report twice.
+#
+# Secrets: BENNY_SLACK_BOT_TOKEN, and ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN, plus any tracker secret.
+
+name: benny
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  repository_dispatch:
+    types: [benny-report]
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: Source channel ID
+        required: true
+      ts:
+        description: Report message ts
+        required: true
+
+permissions: {}
+
+env:
+  BENNY_SOURCE_CHANNEL: "SOURCE_CHANNEL_ID"
+  BENNY_OPS_CHANNEL: ""
+  BENNY_CLAIM_REACTION: "eyes"
+  BENNY_LOOKBACK_MINUTES: "60"
+  BENNY_MAX_REPORTS: "5"
+  BENNY_CONFIG: ".claude/benny/configuration.yaml"
+  PSTACK_MARKETPLACE: "https://github.com/grbellar/pstack-claude.git"
+  BENNY_GUARD: '{"hooks":{"PreToolUse":[{"matcher":"*","hooks":[{"type":"command","command":"node \"$CLAUDE_PROJECT_DIR/.claude/automations/benny/scripts/benny-guard.mjs\""}]}]}}'
+
+jobs:
+  collect:
+    if: github.event_name == 'workflow_dispatch' || vars.BENNY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: benny-collect
+    permissions:
+      contents: read
+    outputs:
+      reports: ${{ steps.collect.outputs.reports }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .claude/automations/benny/scripts
+      - id: collect
+        run: node .claude/automations/benny/scripts/benny-poll.mjs >> "$GITHUB_OUTPUT"
+        env:
+          BENNY_SLACK_BOT_TOKEN: ${{ secrets.BENNY_SLACK_BOT_TOKEN }}
+
+  triage:
+    needs: collect
+    if: needs.collect.outputs.reports != '' && needs.collect.outputs.reports != '[]'
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        report: ${{ fromJSON(needs.collect.outputs.reports) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Hand the Slack token to benny-slack
+        run: |
+          install -d -m 700 "$RUNNER_TEMP/benny"
+          printf '%s' "$TOKEN" > "$RUNNER_TEMP/benny/benny-slack-token"
+          chmod 600 "$RUNNER_TEMP/benny/benny-slack-token"
+        env:
+          TOKEN: ${{ secrets.BENNY_SLACK_BOT_TOKEN }}
+      - uses: anthropics/claude-code-action@v1
+        env:
+          BENNY_SLACK_TOKEN_FILE: ${{ runner.temp }}/benny/benny-slack-token
+          BENNY_ARTIFACT_DIR: ${{ runner.temp }}/benny/artifacts
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          plugin_marketplaces: ${{ env.PSTACK_MARKETPLACE }}
+          plugins: pstack@pstack-claude
+          settings: ${{ env.BENNY_GUARD }}
+          # --allowedTools and --mcp-config take several values, so --model and --effort come last.
+          claude_args: >-
+            --allowedTools mcp__benny-slack
+            --mcp-config .claude/automations/benny/mcp.json
+            --model TRIAGE_MODEL --effort TRIAGE_EFFORT
+          prompt: |
+            Read and follow `.claude/automations/benny/skills/triage-issue-reports/SKILL.md` for this run.
+            The Benny configuration is `.claude/benny/configuration.yaml`.
+
+            Trigger: a new top-level report in the source Slack channel.
+
+            ```json
+            {"source_channel_id": "${{ matrix.report.channel }}", "message_ts": "${{ matrix.report.ts }}", "thread_ts": "${{ matrix.report.thread_ts }}"}
+            ```
+
+            Classify the report, check its evidence, trace the likely cause, dedupe against the tracker, and create a tracker issue only for a clear new bug. Post exactly one verdict as a reply in this thread, ending with `[benny:bug]`, `[benny:performance]`, or `[benny:other]` and an optional `tracker=<URL>`. Reach Slack only through the benny-slack tools. Never post a root message in the source channel. Subagents get no Slack access.
+
+  reproduce:
+    needs: [collect, triage]
+    if: ${{ !cancelled() && needs.collect.outputs.reports != '' && needs.collect.outputs.reports != '[]' }}
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        report: ${{ fromJSON(needs.collect.outputs.reports) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # Add the steps your control adapter needs here: toolchain, dependencies, browsers, ffmpeg.
+      - name: Hand the Slack token to benny-slack
+        run: |
+          install -d -m 700 "$RUNNER_TEMP/benny"
+          printf '%s' "$TOKEN" > "$RUNNER_TEMP/benny/benny-slack-token"
+          chmod 600 "$RUNNER_TEMP/benny/benny-slack-token"
+        env:
+          TOKEN: ${{ secrets.BENNY_SLACK_BOT_TOKEN }}
+      - uses: anthropics/claude-code-action@v1
+        env:
+          BENNY_SLACK_TOKEN_FILE: ${{ runner.temp }}/benny/benny-slack-token
+          BENNY_ARTIFACT_DIR: ${{ runner.temp }}/benny/artifacts
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          plugin_marketplaces: ${{ env.PSTACK_MARKETPLACE }}
+          plugins: pstack@pstack-claude
+          settings: ${{ env.BENNY_GUARD }}
+          # --allowedTools and --mcp-config take several values, so --model and --effort come last.
+          claude_args: >-
+            --allowedTools mcp__benny-slack
+            --mcp-config .claude/automations/benny/mcp.json
+            --model REPRODUCE_MODEL --effort REPRODUCE_EFFORT
+          prompt: |
+            Read and follow `.claude/automations/benny/skills/reproduce-and-fix-issues/SKILL.md` for this run.
+            The Benny configuration is `.claude/benny/configuration.yaml`.
+
+            Trigger: the same new top-level report in the source Slack channel. The triage job for it has finished.
+
+            ```json
+            {"source_channel_id": "${{ matrix.report.channel }}", "message_ts": "${{ matrix.report.ts }}", "thread_ts": "${{ matrix.report.thread_ts }}"}
+            ```
+
+            Repository: `${{ github.repository }}`, default branch `${{ github.event.repository.default_branch }}`.
+
+            Wait for a trusted triage marker in this thread and act only on `[benny:bug]` or `[benny:performance]`. Stop when someone owns the fix; verify an existing pull request or commit instead of authoring over it. Use the configured control adapter and feature map to reproduce the exact symptom twice through the real UI, with screenshots, a recording, and a read-only state check. After a confirmed repro, attempt at most one bounded root-cause fix and open a draft pull request with `gh pr create --draft` only when before-and-after proof and checks pass. Never merge. Reach Slack only through the benny-slack tools. Never post a root message in the source channel. Subagents get no Slack access.

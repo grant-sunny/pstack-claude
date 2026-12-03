@@ -1,0 +1,33 @@
+--- a/pack/skills/reproduce-and-fix-issues/SKILL.md
++++ b/pack/skills/reproduce-and-fix-issues/SKILL.md
+@@ -9,6 +9,14 @@
+ Wait for a trusted triage marker in the source thread. Reproduce the exact symptom through the target app's real UI. Verify an existing fix when one exists. Attempt a bounded fix only after a confirmed repro.
+ 
+ Load the external Benny configuration supplied by the automation. If the config, required actions, control adapter, or completed feature map is missing, fail closed.
++
++## Running in the benny workflow
++
++This run is a job in the target repository's `.github/workflows/benny.yml`, on a GitHub Actions runner. The job prompt names the configuration file and carries the trigger.
++
++- Slack: use only the `benny-slack` tools. `read_thread` reads, `reply` posts a thread reply after its own parent check, and `download_file` saves an attachment and returns its path. `post_status` and `edit_status` manage the one status message in the operations channel. The bot token never reaches this run. Never ask for it or look for it.
++- pstack skills named here are user-invoked only, so the Skill tool refuses them. Read `<pstack root>/skills/<name>/SKILL.md` and follow it, where `<pstack root>` is the path on this session's `pstack root:` line.
++- Spawn delegated workers with the Agent tool as `subagent_type: "pstack:reader"`; a fix-phase code worker is `general-purpose`, with the `model` and `effort` of the configured `models.code` value for code work, of `models.media_review` for media review, and of `models.reproduce` otherwise. The workflow's `benny-guard` hook denies every `benny-slack` tool to subagents, and the Slack token is gone from disk after this run's first `benny-slack` call, so do that first call, the thread read, before you delegate.
+ 
+ ## Hard safety rules
+ 
+@@ -119,13 +127,13 @@
+ - Draft pull request opened
+ - Fix did not land
+ 
+-Prefer configured Cursor Slack actions. Use `BENNY_SLACK_BOT_TOKEN` only when the user configured it for a narrow missing capability such as editing this one status message. Never expose the token to a worker.
++Create the status message with `post_status` and change it with `edit_status`. Never hand either tool, or the status coordinates for posting, to a worker.
+ 
+ If no operations channel is configured, keep detailed status in the automation run output. Do not substitute a source-channel root message.
+ 
+ ## 5. Load and check the control adapter
+ 
+-Read `references/control-adapter.md` and the completed map at `control.feature_map_path`, then invoke the skill named by `control.skill_name`.
++Read `references/control-adapter.md` and the completed map at `control.feature_map_path`, then invoke the skill named by `control.skill_name`. A project skill in `.claude/skills/` loads with the Skill tool. If the Skill tool refuses it, or it is a pstack skill such as `control-ui` or `control-cli`, read its `SKILL.md` by path and follow it.
+ 
+ Find the feature-map section that matches the reported user path. Read it before driving the app. If no section covers the feature, mark the run blocked instead of inventing a path or selector.
+ 

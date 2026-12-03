@@ -1,0 +1,8 @@
+{
+  "rules": [
+    { "find": "\\.cursor/automations/benny", "replace": ".claude/automations/benny" },
+    { "find": "\\.cursor/benny/", "replace": ".claude/benny/" },
+    { "find": "\\.cursor/settings\\.json", "replace": ".claude/settings.json" },
+    { "find": "`SendSlackMessage`, `PostToSlack`, `chat\\.postMessage`", "replace": "the `benny-slack` tools (`mcp__benny-slack__*`), `chat.postMessage`" }
+  ]
+}
