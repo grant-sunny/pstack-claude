@@ -7,3 +7,5 @@ automations/
 docs/harness/
 skills/statechart/scripts/test/
 skills/statechart/scripts/tsconfig.json
+skills/poteto-mode/scripts/bootstrap.ts
+skills/poteto-mode/scripts/bun.lock

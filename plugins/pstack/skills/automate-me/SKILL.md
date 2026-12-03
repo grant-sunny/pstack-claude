@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Automate me
 
-To run another pstack skill named here, Read `${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` and follow it. Don't use the Skill tool for pstack skills: they are user-invoked only, so it refuses them.
+To run another pstack skill named here, Read `../<name>/SKILL.md` from this skill's folder and follow it. Don't use the Skill tool for pstack skills: they are user-invoked only, so it refuses them.
 
 A guided flow for turning the user's working conventions into a skill agents will follow. The output is one `-mode` skill tailored to them (e.g. `jay-mode`, `priya-mode`).
 
@@ -28,7 +28,7 @@ Update mode changes the rest of the flow:
 
 ### 1. Mine their history
 
-Locate the active workspace's transcripts before fanning out. The system prompt names the workspace's `agent-transcripts/` directory. Use only that path. Don't glob across `~/.cursor/projects/*/`. That crosses workspace boundaries and reads private chats from unrelated projects.
+Locate the active workspace's transcripts before fanning out. Run `<pstack>/scripts/pstack-transcript dir`, with `<pstack>` the plugin folder two levels above this skill's folder, and use only the folder it prints. Don't glob across `~/.claude/projects/*/`. That crosses workspace boundaries and reads private chats from unrelated projects.
 
 Survey recent agent conversations within that scope for recurring patterns. Run multiple parallel subagents across slices of history (e.g. last 2-4 weeks, split into 3 slices so each has enough material). Pick each subagent's reasoning level for the job, per the Subagents section of the **poteto-mode** skill. Each slice mining subagent reads transcripts from the workspace-scoped path the parent provides, looks for the signals below, and returns a short structured list of patterns it saw with evidence pointers. Default signals worth hunting:
 

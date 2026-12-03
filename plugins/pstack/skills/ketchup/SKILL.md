@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Ketchup
 
-To run another pstack skill named here, Read `${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` and follow it. Don't use the Skill tool for pstack skills: they are user-invoked only, so it refuses them.
+To run another pstack skill named here, Read `../<name>/SKILL.md` from this skill's folder and follow it. Don't use the Skill tool for pstack skills: they are user-invoked only, so it refuses them.
 
 Catch the user up on what changed in this chat since the last message they wrote before `/pstack:ketchup`, and help them understand each change, not only where it stands. Then lay out every call waiting on them so they can make it from your reply alone. Notifications and subagent results are not their messages. Assume the user remembers their last message and nothing after it.
 

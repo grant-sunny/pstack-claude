@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Never Block on the Human
 
-To run another pstack skill named here, Read `${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` and follow it. Don't use the Skill tool for pstack skills: they are user-invoked only, so it refuses them.
+To run another pstack skill named here, Read `../<name>/SKILL.md` from this skill's folder and follow it. Don't use the Skill tool for pstack skills: they are user-invoked only, so it refuses them.
 
 The human supervises asynchronously. Agents must stay unblocked. Make reasonable decisions, proceed, and let the human course-correct after the fact. Since code changes are reversible and reviewable, a wrong decision usually costs less than blocking.
 

@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Fix Root Causes
 
-To run another pstack skill named here, Read `${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` and follow it. Don't use the Skill tool for pstack skills: they are user-invoked only, so it refuses them.
+To run another pstack skill named here, Read `../<name>/SKILL.md` from this skill's folder and follow it. Don't use the Skill tool for pstack skills: they are user-invoked only, so it refuses them.
 
 Fix the fault, not the place where it surfaced. The root cause is the first place the system did something it should not do, or failed to handle a state it should handle.
 

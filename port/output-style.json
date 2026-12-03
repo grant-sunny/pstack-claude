@@ -1,0 +1,35 @@
+{
+  "_comment": "Builds output-styles/poteto-mode.md from the built poteto-mode skill. Output styles substitute no variables, so every path relative to the skill folder becomes <pstack>/..., and hooks/hooks.json prints <pstack> at session start. Each find must match exactly once, so an upstream wording change fails the build.",
+  "source": "skills/poteto-mode/SKILL.md",
+  "target": "output-styles/poteto-mode.md",
+  "frontmatter": {
+    "name": "poteto-mode",
+    "description": "pstack's poteto-mode, kept in context on every turn: concise replies, deliberate subagents, unslopped prose, simple code, verified work.",
+    "keep-coding-instructions": true
+  },
+  "replace": [
+    [
+      "Read `../<name>/SKILL.md` from this skill's folder and follow it.",
+      "Read `<pstack>/skills/<name>/SKILL.md` and follow it."
+    ],
+    [
+      "Bundled skills live at `../<name>/SKILL.md` from this file, so put this file's absolute path in every `poteto-agent` prompt. In the playbooks and references, `<pstack>` means the pstack plugin folder, two levels above this skill's folder, and relative paths start at this skill's folder.",
+      "`<pstack>` is the pstack plugin folder, the path after `pstack root:` in this session's start context. This mode's full text is `<pstack>/skills/poteto-mode/SKILL.md`, so put that absolute path in every `poteto-agent` prompt. Playbooks and references live under `<pstack>/skills/poteto-mode/`, and their relative paths start there."
+    ],
+    [
+      "with `<path>` the absolute path of this skill's folder.",
+      "with `<path>` the absolute path of `<pstack>/skills/poteto-mode`."
+    ],
+    [
+      "plus this file's absolute path for a `poteto-agent`.",
+      "plus the absolute path of `<pstack>/skills/poteto-mode/SKILL.md` for a `poteto-agent`."
+    ],
+    ["per `playbooks/prototype.md`", "per `<pstack>/skills/poteto-mode/playbooks/prototype.md`"],
+    [
+      "The chat that receives `/pstack:poteto-mode` runs the playbook itself.",
+      "The chat in this mode runs the playbook itself."
+    ],
+    ["open its steps at `playbooks/<title>.md`", "open its steps at `<pstack>/skills/poteto-mode/playbooks/<title>.md`"]
+  ],
+  "forbid": ["../", "this skill's folder", "this file", "`playbooks/", "`references/"]
+}

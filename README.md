@@ -11,6 +11,7 @@ Native Claude Code port of [pstack](https://github.com/cursor/plugins/tree/main/
 - `port/patches/`: hand rewrites, as unified diffs against `plugins/pstack/`.
 - `port/overlay/`: port-only files.
 - `port/drop.txt`: upstream paths left out.
+- `port/output-style.json`: how the build turns the poteto-mode skill into the `poteto-mode` output style.
 - `scripts/build.mjs`: builds `plugins/pstack/`.
 - `scripts/lint.mjs`: checks frontmatter and reports leftover Cursor terms (`--strict` fails on them, `--files` lists lines).
 
@@ -29,8 +30,20 @@ claude --plugin-dir plugins/pstack
 ## Install from this repo
 
 ```bash
-claude plugin marketplace add <owner>/pstack-claude
+claude plugin marketplace add grbellar/pstack-claude
 claude plugin install pstack@pstack-claude
 ```
 
 Don't install this alongside `pstack@cursor-plugins`; both use the `pstack` namespace.
+
+## Use
+
+- Start a task with `/pstack:poteto-mode`, or keep it on every turn by picking the `pstack:poteto-mode` output style (`/output-style`, or `"outputStyle": "pstack:poteto-mode"` in settings). The style replaces Cursor's Custom Mode.
+- Run `/pstack:setup-pstack` once to pick models per role. It writes `~/.claude/rules/pstack-models.md`.
+- The PR watcher (`skills/poteto-mode/scripts/watch-pr/watch-pr`) needs `gh` and Node 22.18 or newer, or Bun.
+
+## Tests
+
+```bash
+cd plugins/pstack/skills/poteto-mode/scripts && bun test watch-pr
+```

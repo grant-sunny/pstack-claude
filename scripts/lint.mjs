@@ -20,6 +20,8 @@ const walk = (dir) =>
   });
 const read = (p) => readFileSync(p, "utf8");
 
+// Kept on purpose: Bugbot (a GitHub bot any repo can have), the `origin` forge (gated on its CLI), /loop (Claude Code has it),
+// the inherit-parent/auto role aliases (they still mean "omit model").
 // Lines matching these are allowed to mention Cursor (credit, links, history).
 const ALLOW_FILES = new Set(["LICENSE"]);
 const ALLOW_LINE = /github\.com\/cursor\/plugins|cursor\.com\/blog|ported from|Cursor's pstack|upstream/i;
@@ -30,22 +32,17 @@ const RESIDUE = [
   ["environment field", /environment: "(cloud|local)"/],
   ["cloud_base_branch", /cloud_base_branch/],
   ["file_attachments", /file_attachments/],
-  ["inherit-parent / auto alias", /inherit-parent/],
   ["Cursor model slug", /\b(claude-(opus|fable|sonnet|haiku)-\d|gemini-\d|grok-\d|gpt-\d|composer-\d)/],
   ["-fast suffix", /\b(opus|fable) (xhigh|high|medium|low)-fast\b|`-fast`/],
   [".cursor path", /\.cursor\/|\.cursor-plugin|~\/\.cursor/],
   [".mdc / alwaysApply", /\.mdc\b|alwaysApply/],
   ["agent-transcripts", /agent-transcripts/],
-  ["Bugbot", /Bugbot/],
-  ["cloud agent", /[Cc]loud [Aa]gents?\b/],
-  ["Cursor Automations / routines", /Cursor Automation|\/automate\b|api2\.cursor\.sh|update_state|SendToUser|\broutine\b/],
+  ["Cursor Automations / routines", /Cursor Automation|\/automate\b|api2\.cursor\.sh|update_state|SendToUser|Grok Bot/],
   ["Custom Mode / Option+Enter / Agents Window", /Custom Mode|Option\+Enter|[Aa]gents [Ww]indow/],
   ["Cursor Projects / Project worker", /Project worker|Cursor Project/],
   ["cursor-team-kit", /cursor-team-kit/],
   ["Cursor built-ins", /`?\/?create-skill`?|\bbabysit skill|\/autopilot\b|\/visualize\b|\/in-cloud\b|\/add-plugin\b|image[- ]generation tool/],
-  ["origin forge", /\borigin pr\b|`origin`/],
   ["the word Cursor", /\bCursor\b/],
-  ["/loop", /\/loop\b/],
 ];
 
 const AGENT_MODELS = new Set(["opus", "sonnet", "haiku", "fable", "inherit"]);

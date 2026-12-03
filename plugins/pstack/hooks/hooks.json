@@ -1,0 +1,15 @@
+{
+  "description": "Tell the session where the pstack plugin lives, for the poteto-mode output style.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo \"pstack root: ${CLAUDE_PLUGIN_ROOT}\""
+          }
+        ]
+      }
+    ]
+  }
+}

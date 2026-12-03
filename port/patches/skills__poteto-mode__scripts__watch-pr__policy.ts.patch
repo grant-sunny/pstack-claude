@@ -1,0 +1,10 @@
+--- a/skills/poteto-mode/scripts/watch-pr/policy.ts
++++ b/skills/poteto-mode/scripts/watch-pr/policy.ts
+@@ -52,6 +52,7 @@
+ }
+ const AUTOMATION_TOKENS = [
+   "bugbot",
++  "claude code review",
+   "security review",
+   "pr review automation",
+   "review automation",

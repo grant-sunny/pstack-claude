@@ -96,6 +96,14 @@
     {
       "find": "\\bclaude-fable-5-2-(xhigh|high|medium|low)\\b",
       "replace": "fable $1"
+    },
+    {
+      "find": "\\s*from (?:the )?`cursor-team-kit`(?: plugin)?",
+      "replace": ""
+    },
+    {
+      "find": "Cursor's `/loop` command",
+      "replace": "Claude Code's `/loop` command"
     }
   ]
 }

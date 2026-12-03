@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Guard the Context Window
 
-To run another pstack skill named here, Read `${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` and follow it. Don't use the Skill tool for pstack skills: they are user-invoked only, so it refuses them.
+To run another pstack skill named here, Read `../<name>/SKILL.md` from this skill's folder and follow it. Don't use the Skill tool for pstack skills: they are user-invoked only, so it refuses them.
 
 **Why:** Context overflow degrades reasoning quality, creates compression artifacts, and halts progress.
 

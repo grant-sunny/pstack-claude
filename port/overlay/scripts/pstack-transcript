@@ -1,0 +1,179 @@
+#!/usr/bin/env node
+// pstack-transcript: find and read Claude Code session transcripts for one workspace.
+//
+//   pstack-transcript dir [--cwd PATH]                     the workspace's transcript folder
+//   pstack-transcript current [<session-id>] [--cwd PATH]  path of that session's .jsonl; with no id,
+//                                                          the most recently written one
+//   pstack-transcript list [--cwd PATH] [--since DATE] [--exclude SESSION-ID] [--subagents]
+//                                                          sessions, newest first: mtime, id, size, first prompt
+//   pstack-transcript text <file.jsonl> [--tools]          user and assistant text, without tool noise
+//
+// Claude Code stores transcripts at <config>/projects/<slug>/<session-id>.jsonl, where <config> is
+// $CLAUDE_CONFIG_DIR or ~/.claude and <slug> is the workspace's real path with every character that is
+// not a letter or digit replaced by "-". Subagent transcripts live in <session-id>/subagents/.
+// The line format is internal to Claude Code and can change; keep all parsing in this file.
+
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+
+const args = process.argv.slice(2);
+const cmd = args[0];
+const opt = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
+const flag = (name) => args.includes(name);
+const die = (msg, code = 1) => {
+  console.error(msg);
+  process.exit(code);
+};
+
+const configDir = process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude");
+const projects = join(configDir, "projects");
+
+function workspaceDir(cwd = process.cwd()) {
+  let real = cwd;
+  try {
+    real = realpathSync(cwd);
+  } catch {}
+  const slug = real.replace(/[^a-zA-Z0-9]/g, "-");
+  const exact = join(projects, slug);
+  if (existsSync(exact)) return exact;
+  // Long paths are truncated and suffixed with a hash; match on the shared prefix.
+  if (slug.length > 200 && existsSync(projects)) {
+    const hit = readdirSync(projects).find((d) => d.startsWith(slug.slice(0, 200)));
+    if (hit) return join(projects, hit);
+  }
+  return exact;
+}
+
+function lines(file) {
+  return readFileSync(file, "utf8")
+    .split("\n")
+    .filter(Boolean)
+    .flatMap((l) => {
+      try {
+        return [JSON.parse(l)];
+      } catch {
+        return [];
+      }
+    });
+}
+
+const WRAPPER = /^\s*<(local-command-|task-notification|system-reminder|bash-|user-prompt-submit-hook|agent-message|cross-session-message)/;
+
+// A slash command is stored as <command-name>/x</command-name> ... <command-args>...</command-args>.
+function cleanBlock(text) {
+  const name = text.match(/<command-name>([^<]*)<\/command-name>/);
+  if (name) {
+    const a = text.match(/<command-args>([\s\S]*?)<\/command-args>/);
+    return `${name[1]}${a && a[1].trim() ? ` ${a[1].trim()}` : ""}`;
+  }
+  const stripped = text.replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, "").trim();
+  return stripped && !WRAPPER.test(stripped) ? stripped : null;
+}
+
+function userText(entry) {
+  // A message the user sent while the agent was mid-turn is stored as a queued_command attachment.
+  const a = entry.type === "attachment" ? entry.attachment : null;
+  if (a?.type === "queued_command" && a.origin?.kind === "human" && typeof a.prompt === "string") return a.prompt;
+  if (entry.type !== "user" || entry.isMeta || entry.toolUseResult) return null;
+  const c = entry.message?.content;
+  if (typeof c === "string") return cleanBlock(c);
+  if (!Array.isArray(c) || c.some((b) => b.type === "tool_result")) return null;
+  const text = c
+    .filter((b) => b.type === "text")
+    .map((b) => cleanBlock(b.text))
+    .filter(Boolean)
+    .join("\n");
+  return text || null;
+}
+
+function assistantParts(entry, withTools) {
+  if (entry.type !== "assistant") return [];
+  const c = entry.message?.content;
+  if (!Array.isArray(c)) return [];
+  return c.flatMap((b) => {
+    if (b.type === "text" && b.text.trim()) return [b.text];
+    if (withTools && b.type === "tool_use") {
+      const i = b.input ?? {};
+      const hint = i.file_path ?? i.command ?? i.pattern ?? i.description ?? i.skill ?? "";
+      return [`[${b.name}${hint ? `: ${String(hint).slice(0, 120)}` : ""}]`];
+    }
+    return [];
+  });
+}
+
+function firstPrompt(file) {
+  for (const e of lines(file)) {
+    const t = userText(e);
+    if (t) return t.replace(/\s+/g, " ").slice(0, 100);
+  }
+  return "";
+}
+
+switch (cmd) {
+  case "dir": {
+    console.log(workspaceDir(opt("--cwd")));
+    break;
+  }
+  case "current": {
+    const dir = workspaceDir(opt("--cwd"));
+    // An unsubstituted ${CLAUDE_SESSION_ID} placeholder counts as no id.
+    const id = args[1] && !args[1].startsWith("--") && !args[1].includes("$") ? args[1] : null;
+    if (id) {
+      const file = join(dir, `${id}.jsonl`);
+      if (!existsSync(file)) die(`no transcript at ${file}`);
+      console.log(file);
+      break;
+    }
+    if (!existsSync(dir)) die(`no transcripts for this workspace at ${dir}`);
+    const newest = readdirSync(dir)
+      .filter((n) => n.endsWith(".jsonl"))
+      .map((n) => join(dir, n))
+      .sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)[0];
+    if (!newest) die(`no transcripts in ${dir}`);
+    console.log(newest);
+    break;
+  }
+  case "list": {
+    const dir = workspaceDir(opt("--cwd"));
+    if (!existsSync(dir)) die(`no transcripts for this workspace at ${dir}`);
+    const since = opt("--since") ? Date.parse(opt("--since")) : 0;
+    const exclude = opt("--exclude");
+    const rows = [];
+    for (const name of readdirSync(dir).filter((n) => n.endsWith(".jsonl"))) {
+      const id = name.slice(0, -6);
+      if (id === exclude) continue;
+      const file = join(dir, name);
+      const st = statSync(file);
+      if (st.mtimeMs < since) continue;
+      rows.push({ file, id, st });
+      if (flag("--subagents")) {
+        const sub = join(dir, id, "subagents");
+        if (existsSync(sub))
+          for (const s of readdirSync(sub).filter((n) => n.endsWith(".jsonl"))) {
+            const f = join(sub, s);
+            rows.push({ file: f, id: `${id}/subagents/${s.slice(0, -6)}`, st: statSync(f) });
+          }
+      }
+    }
+    rows.sort((a, b) => b.st.mtimeMs - a.st.mtimeMs);
+    for (const r of rows)
+      console.log(`${new Date(r.st.mtimeMs).toISOString()}\t${r.id}\t${Math.round(r.st.size / 1024)}KB\t${firstPrompt(r.file)}`);
+    break;
+  }
+  case "text": {
+    const file = args[1];
+    if (!file || !existsSync(file)) die("usage: pstack-transcript text <file.jsonl> [--tools]", 64);
+    const withTools = flag("--tools");
+    for (const e of lines(file)) {
+      const ts = e.timestamp ? `${e.timestamp.slice(0, 19)} ` : "";
+      const u = userText(e);
+      if (u) console.log(`\n${ts}USER: ${u}`);
+      const a = assistantParts(e, withTools);
+      if (a.length) console.log(`\n${ts}ASSISTANT: ${a.join("\n")}`);
+    }
+    break;
+  }
+  default:
+    die("usage: pstack-transcript dir|current|list|text ... (see the header of this file)", 64);
+}

@@ -1,0 +1,20 @@
+--- a/skills/poteto-mode/scripts/watch-pr/watch-pr
++++ b/skills/poteto-mode/scripts/watch-pr/watch-pr
+@@ -1,6 +1,11 @@
+-#!/usr/bin/env bun
+-import { ensureDependenciesInstalled } from "../bootstrap.ts";
+-
+-ensureDependenciesInstalled();
+-const { main } = await import("./cli.ts");
+-process.exitCode = await main(process.argv.slice(2));
++#!/bin/sh
++# Runs the watcher on Node (22.18+ runs TypeScript directly) or, failing that, Bun.
++dir=$(cd "$(dirname "$0")" && pwd)
++if command -v node >/dev/null 2>&1 \
++	&& node -e 'process.exit(process.features.typescript ? 0 : 1)' 2>/dev/null; then
++	exec node --disable-warning=ExperimentalWarning "$dir/main.ts" "$@"
++elif command -v bun >/dev/null 2>&1; then
++	exec bun "$dir/main.ts" "$@"
++fi
++echo "watch-pr needs Node 22.18 or newer, or Bun" >&2
++exit 69

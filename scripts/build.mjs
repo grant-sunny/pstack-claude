@@ -2,7 +2,8 @@
 // Builds plugins/pstack/ from upstream/ + port/. Never edit plugins/pstack/ by hand.
 //
 // Order: copy upstream (minus port/drop.txt) -> vendored team-kit skills -> overlay ->
-// frontmatter fixes -> route line -> map.json rules -> /skill prefixes -> dead links -> patches.
+// frontmatter fixes -> route line -> map.json rules -> /skill prefixes -> dead links -> patches ->
+// output style.
 
 import { execFileSync } from "node:child_process";
 import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -13,7 +14,11 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const UP = join(ROOT, "upstream", "pstack");
 const KIT = join(ROOT, "upstream", "cursor-team-kit");
 const PORT = join(ROOT, "port");
-const OUT = join(ROOT, "plugins", "pstack");
+const argv = process.argv.slice(2);
+const arg = (name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : undefined);
+const OUT = arg("--out") ?? join(ROOT, "plugins", "pstack");
+const SKIP_PATCH = arg("--skip-patch");
+const QUIET = argv.includes("--quiet");
 const REF = readFileSync(join(ROOT, "upstream", "REF"), "utf8").trim();
 const GITHUB = `https://github.com/cursor/plugins/blob/${REF}/pstack`;
 const KIT_SKILLS = ["deslop", "control-ui", "control-cli"];
@@ -64,6 +69,7 @@ const up = JSON.parse(read(join(UP, "plugin.json")));
 const cfg = JSON.parse(read(join(PORT, "manifest.json")));
 const manifest = { name: cfg.name, displayName: cfg.displayName, description: cfg.description };
 for (const k of cfg.keep) if (up[k] !== undefined) manifest[k] = up[k];
+for (const k of ["homepage", "repository"]) if (cfg[k]) manifest[k] = cfg[k];
 manifest.version = `${up.version}${cfg.versionSuffix}`;
 cpSync(join(UP, "assets", "logo.png"), join(OUT, ".claude-plugin", "icon.png"));
 manifest.icon = ".claude-plugin/icon.png";
@@ -109,7 +115,7 @@ for (const path of walk(join(OUT, "agents")).filter((p) => p.endsWith(".md"))) {
 // 6. Route line: skills that run other pstack skills get one sentence under their H1.
 const skills = readdirSync(join(OUT, "skills")).filter((n) => existsSync(join(OUT, "skills", n, "SKILL.md")));
 const ROUTE_LINE =
-  "To run another pstack skill named here, Read `${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md` and follow it. " +
+  "To run another pstack skill named here, Read `../<name>/SKILL.md` from this skill's folder and follow it. " +
   "Don't use the Skill tool for pstack skills: they are user-invoked only, so it refuses them.";
 const routed = [];
 for (const skill of skills) {
@@ -157,11 +163,41 @@ for (const path of walk(OUT).filter((p) => p.endsWith(".md"))) {
   if (text !== before) write(path, text);
 }
 
-// 8. Hand patches (git-style unified diffs against the output tree), applied last.
+// 8. Hand patches: one unified diff per output file, port/patches/<path with / as __>.patch,
+// made by scripts/save-patch.mjs. Applied last, so they patch the mapped text.
 const PATCHES = join(PORT, "patches");
-const patches = existsSync(PATCHES) ? walk(PATCHES).filter((p) => p.endsWith(".patch")).sort() : [];
-for (const p of patches) execFileSync("git", ["apply", "--directory=plugins/pstack", "-p1", p], { cwd: ROOT, stdio: "inherit" });
+const patches = existsSync(PATCHES) ? readdirSync(PATCHES).filter((p) => p.endsWith(".patch") && p !== SKIP_PATCH).sort() : [];
+for (const p of patches) {
+  try {
+    execFileSync("patch", ["-p1", "-s", "-N", "-r", "-", "-d", OUT, "-i", join(PATCHES, p)], { stdio: "pipe" });
+  } catch (e) {
+    console.error(`patch failed: port/patches/${p}\n${e.stdout}${e.stderr}`);
+    process.exit(1);
+  }
+}
 
+// 9. Output style: the poteto-mode skill kept on every turn, standing in for a Custom Mode.
+const style = JSON.parse(read(join(PORT, "output-style.json")));
+let body = splitFrontmatter(read(join(OUT, style.source))).body;
+for (const [find, replace] of style.replace) {
+  const hits = body.split(find).length - 1;
+  if (hits !== 1) {
+    console.error(`output-style.json: expected one match, found ${hits}: ${find}`);
+    process.exit(1);
+  }
+  body = body.replace(find, () => replace);
+}
+for (const bad of style.forbid)
+  if (body.includes(bad)) {
+    console.error(`output-style.json: built style still contains "${bad}"; add a replacement`);
+    process.exit(1);
+  }
+const fm = Object.entries(style.frontmatter)
+  .map(([k, v]) => `${k}: ${typeof v === "string" ? JSON.stringify(v) : v}`)
+  .join("\n");
+write(join(OUT, style.target), `---\n${fm}\n---\n${body.startsWith("\n") ? "" : "\n"}${body}`);
+
+if (QUIET) process.exit(0);
 console.log(`built plugins/pstack from cursor/plugins@${REF.slice(0, 7)}`);
 console.log(`  skills: ${skills.length}, route line added to ${routed.length}, patches: ${patches.length}`);
 for (const [re, n] of counts) console.log(`  ${String(n).padStart(4)}  ${re}`);

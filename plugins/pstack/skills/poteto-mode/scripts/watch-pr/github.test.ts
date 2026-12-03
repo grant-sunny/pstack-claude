@@ -230,6 +230,24 @@ describe("closed enum parsing", () => {
   });
 });
 
+it("treats Claude Code Review threads as review automation", () => {
+  const threads = buildReviewThreads(
+    ["claude", "claude[bot]", "claude-fan"].map((login, index) => ({
+      id: `t${index}`,
+      firstComment: {
+        authorLogin: login,
+        body: "Important: off-by-one",
+        path: "a.ts",
+        line: 1,
+        createdAt: "2026-01-01T00:00:00Z",
+      },
+      resolved: false,
+    }))
+  );
+  expect(threads.map((thread) => thread.isBugbot)).toEqual([true, true, false]);
+  expect(threads.map((thread) => thread.bugbotReviewPasses)).toEqual([1, 1, 1]);
+});
+
 it("annotates Bugbot threads with distinct review-pass counts", () => {
   const response = {
     data: {

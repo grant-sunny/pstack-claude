@@ -1,6 +1,6 @@
 ---
 name: reader
-description: Read-only pstack subagent. Use where a pstack skill asks for a readonly subagent. It can read, search, run read-only shell commands, and use MCP tools, but cannot edit files or change state.
+description: Read-only pstack subagent. Use where a pstack skill asks for a read-only subagent. It can read, search, run read-only shell commands, and use MCP tools, but cannot edit files or change state.
 disallowedTools: Edit, Write, NotebookEdit
 ---
 

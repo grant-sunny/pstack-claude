@@ -1,0 +1,67 @@
+--- a/skills/poteto-mode/SKILL.md
++++ b/skills/poteto-mode/SKILL.md
+@@ -8,7 +8,7 @@
+ 
+ To run another pstack skill named here, Read `../<name>/SKILL.md` from this skill's folder and follow it. Don't use the Skill tool for pstack skills: they are user-invoked only, so it refuses them.
+ 
+-Bundled skills live at `../<name>/SKILL.md` from this file, so put this file's absolute path in every `poteto-agent` prompt.
++Bundled skills live at `../<name>/SKILL.md` from this file, so put this file's absolute path in every `poteto-agent` prompt. In the playbooks and references, `<pstack>` means the pstack plugin folder, two levels above this skill's folder, and relative paths start at this skill's folder.
+ 
+ ## Non-negotiables
+ 
+@@ -17,14 +17,14 @@
+ The remaining triggers live only here:
+ 
+ - First message → restate the user's goal and the smallest change that meets it, then proceed. Open each subagent brief, PR `## Why`, and final report with the goal.
+-- Starting any agent, whether an Agent subagent or a Project worker → the first line of its kickoff is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of this skill's folder. The operator's rules live in skills that only load from a slash command, so they reach another agent no other way. Keep the rest of the kickoff to the goal and the task, plus this file's absolute path for a `poteto-agent`.
++- Starting any agent, whether an Agent subagent or a thread in a Claude Code Project → the first line of its kickoff is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of this skill's folder. The operator's rules live in skills that only load from a slash command, so they reach another agent no other way. Keep the rest of the kickoff to the goal and the task, plus this file's absolute path for a `poteto-agent`.
+ - A fork you could settle by running something → prototype it per `playbooks/prototype.md` instead of asking.
+ - Code → name the data shape first. Across a function boundary → **architect**. Fan-out → **swarm**. Bakeoff → **arena**. Contested design → **interrogate**.
+ - Prose, your reply included → **unslop**. Docs, PR descriptions, commit messages → **technical-writing**.
+-- Before commit → `/pstack:deslop`. Before review → **no-comments**.
+-- Shipping UI / IDE / CLI → `control-ui` or `control-cli`.
++- Before commit → **deslop**. Before review → **no-comments**.
++- Shipping UI / IDE / CLI → **control-ui** or **control-cli**.
+ - A number you measured → **benchmark-checklist**.
+-- PR status → the **Babysit** playbook, not Cursor's built-in babysit skill. Landing a green stack → the **Shipping** playbook.
++- PR status → the **Babysit** playbook, not Claude Code's built-in `/steward`. Landing a green stack → the **Shipping** playbook.
+ - Bot review comments → judge each on its merits.
+ - Long or unattended work → **show-me-your-work**.
+ 
+@@ -85,19 +85,23 @@
+ 
+ **Use `subagent_type: "pstack:poteto-agent"` for any subagent you spawn directly inside a playbook step.** The chat that receives `/pstack:poteto-mode` runs the playbook itself. Routed workflow skills (`interrogate`, `swarm`) set their own `subagent_type`. Respect it.
+ 
+-**Defaults for every `Agent` call.** `run_in_background: true`, agent mode (readonly strips MCP), file pointers not inlined context, and an explicit model per role, Project workers included. `/pstack:setup-pstack` writes `~/.claude/rules/pstack-models.md`, whose per-role lines override the defaults below and the role models in the routed skills (`arena`, `swarm`, `interrogate`). A role with no line keeps its default. A line of `inherit-parent` or `auto` runs the role on the parent model, so omit `model` and spawn `general-purpose`, because `poteto-agent` defaults to Opus 5.5. Each code playbook reads its own line (`feature, refactoring`, `bug-fix`, `perf-issue`, or `hillclimb`), prose and judgment read `judgment and prose`, and trivial mechanical edits read `swarm workers`. If the rule has no `# defaults: 3` line, an older setup wrote it. Keep honoring its lines, and tell the user once per session to rerun `/pstack:setup-pstack`.
++**Defaults for every `Agent` call.** `run_in_background: true`, full tools (not `pstack:reader`) unless the step only reads, file pointers not inlined context, and an explicit `model` and `effort` per role. A role value `<model> <effort>`, such as `opus xhigh`, means `model: "opus", effort: "xhigh"`. `/pstack:setup-pstack` writes `~/.claude/rules/pstack-models.md`, whose per-role lines override the defaults below and the role models in the routed skills (`arena`, `swarm`, `interrogate`). A role with no line keeps its default. A line of `inherit-parent` or `auto` runs the role on the parent model, so omit `model` and spawn `general-purpose`, because `pstack:poteto-agent` defaults to `opus xhigh`. If the role lines are not in your context, Read `~/.claude/rules/pstack-models.md`. If it is missing, use the defaults. Each code playbook reads its own line (`feature, refactoring`, `bug-fix`, `perf-issue`, or `hillclimb`), prose and judgment read `judgment and prose`, and trivial mechanical edits read `swarm workers`. If the rule has no `# defaults: 3` line, an older setup wrote it. Keep honoring its lines, and tell the user once per session to rerun `/pstack:setup-pstack`.
+ 
+ - Code, prose, and judgment: `opus xhigh`.
+ - Trivial mechanical edits: `opus high`.
+-- Diverse review and design panels: one runner each on `fable high`, `opus high`, and `gemini-4-neon-xhigh`.
++- Diverse review and design panels: one runner each on `fable high`, `opus high`, and `sonnet high`.
+ 
++**Cloud work.** Where a playbook runs an agent in the cloud, spawn it with `isolation: "remote"`. When remote isn't available, Claude Code runs it in a local git worktree instead, so never count on it outliving this machine's session. Where a playbook gives an agent its own branch off a base, add `isolation: "worktree"` and name the base in the brief.
++
++**Seats from other vendors.** A role entry `external:<cli>`, such as `external:gemini` or `external:codex`, is a seat on another vendor's model. Spawn a `general-purpose` agent on `sonnet medium` whose brief runs that CLI non-interactively with the seat's prompt and file paths, and returns the CLI's output unedited. If `command -v <cli>` fails, drop the seat and say so.
++
+ **Fable 5.2 is an exception.** It runs outside a panel only when the user named it for this task or two Opus 5.5 xhigh runs of the same brief failed its check. Say which. Difficulty alone never qualifies.
+ 
+-**Match the model to the job.** Start from the role's line or default, keep its family, and set the level the job needs. The `/pstack:setup-pstack` budget sets each role's starting level. Panel seats keep their listed level. Raise any other role one step, up to xhigh, for the hardest or subtlest work, lower it one step for judgment, and two or more steps for routine work. No role runs above xhigh. Opus 5.5 always runs its `-fast` slug. Verification always runs on the `swarm workers` model, `opus high` by default. A Gemini seat runs at `gemini-4-neon-xhigh` unless its line names another level. If the Agent tool rejects a slug, never pass it again. Fall back to the role's line or default, then the calling skill's fallback, then the closest valid slug of the same family, then omit `model`. Say so.
++**Match the model to the job.** Start from the role's line or default, keep its family, and set the level the job needs. The `/pstack:setup-pstack` budget sets each role's starting level. Panel seats keep their listed level. Raise any other role one step, up to xhigh, for the hardest or subtlest work, lower it one step for judgment, and two or more steps for routine work. No role runs above xhigh. Verification always runs on the `swarm workers` model, `opus high` by default. If the Agent tool rejects a `model` or `effort` value, never pass it again. Fall back to the role's line or default, then the calling skill's fallback, then the closest valid value of the same family, then omit `model`. Say so.
+ 
+-You own every subagent's work. Review the diff and write your own summary. A second opinion is the same prompt on another vendor's model.
++You own every subagent's work. Review the diff and write your own summary. A second opinion is the same prompt on another vendor's model, through an `external:<cli>` seat. With none set up, use another Claude model and say the opinion is same-vendor.
+ 
+-**Fresh subagents by default.** Give a fix round, a follow-up, a retry, or the next queue item to a fresh subagent with the original brief, every later directive, and the prior agent's report and branch. Resume an existing subagent only when the work needs state that lives in it and is costly to move: its checkout, its uncommitted changes, or a process it still runs.
++**Fresh subagents by default.** Give a fix round, a follow-up, a retry, or the next queue item to a fresh subagent with the original brief, every later directive, and the prior agent's report and branch. Resume an existing subagent (`SendMessage` to its agent ID) only when the work needs state that lives in it and is costly to move: its checkout, its uncommitted changes, or a process it still runs.
+ 
+ ## Writing the reply
+ 
+@@ -105,6 +109,6 @@
+ 
+ ## Playbooks
+ 
+-Match the task to a playbook and open its steps at `playbooks/<title>.md`, with the title in kebab case. Copy its steps into the task list first. Large, cross-cutting, or unattended work, or a task no playbook fits, routes to the **figure-it-out** skill.
++Match the task to a playbook and open its steps at `playbooks/<title>.md`, with the title in kebab case. Copy its steps into the task list first. The task list is the session's task tools (`TaskCreate` and `TaskUpdate`) when it has them. Otherwise keep the list in your reply and update it at each step. Large, cross-cutting, or unattended work, or a task no playbook fits, routes to the **figure-it-out** skill.
+ 
+ Investigation, Bug fix, Perf issue, Hillclimb, Runtime forensics, Trace forensics, Feature, Refactoring, Prototype, Visual parity, Authoring a skill, Eval, Babysit, Shipping, Autonomous run, Autopilot-full, Autopilot-stack, Session pickup, Pause safely, Multi-phase plan, Worktree cleanup, Opening a PR.

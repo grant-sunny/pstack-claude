@@ -1,0 +1,11 @@
+--- a/skills/poteto-mode/references/bugbot-triage.md
++++ b/skills/poteto-mode/references/bugbot-triage.md
+@@ -1,6 +1,6 @@
+-# Bugbot triage
++# Review-bot triage
+ 
+-Use this reference when the Babysit playbook (`../playbooks/babysit.md`) handles Bugbot or review-automation comments. The goal is not to ignore Bugbot by default. The goal is to stop treating every comment as a required code change.
++Use this reference when the Babysit playbook (`../playbooks/babysit.md`) handles Bugbot, Claude Code Review, or other review-automation comments. The patterns below were learned on Bugbot and apply to any review bot. The goal is not to ignore Bugbot by default. The goal is to stop treating every comment as a required code change.
+ 
+ ## Decision rubric
+ 
