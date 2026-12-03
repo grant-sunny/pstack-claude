@@ -67,7 +67,7 @@ Results land in `plugins/pstack/evals/results/`, which the next build deletes.
 
 ## CI
 
-`.github/workflows/ci.yml` checks on every pull request and push to `main` that the built plugins match their sources, then lints, validates, runs the unit tests, and runs the routing evals once each on Opus (about $1.50). Running it by hand with `suite: all` adds the workflow evals. It needs the `ANTHROPIC_API_KEY` secret. `scripts/eval-summary.mjs` turns a `--json` result into the job summary.
+`.github/workflows/ci.yml` checks on every pull request and push to `main` that the built plugins match their sources, then lints, validates, and runs the unit tests. It makes no model calls and needs no secrets. Run the evals locally when you change a skill; `scripts/eval-summary.mjs` turns a `--json` result into a Markdown table.
 
 ## Try it locally
 

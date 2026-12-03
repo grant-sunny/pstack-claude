@@ -21,6 +21,6 @@ Setup copies the pack to `.claude/automations/benny/`, enables pstack in `.claud
 
 ## Needs
 
-- A GitHub repository with Actions, and the secrets `BENNY_SLACK_BOT_TOKEN` plus `ANTHROPIC_API_KEY` (or `CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token`).
+- A GitHub repository with Actions, and the secrets `BENNY_SLACK_BOT_TOKEN` plus `CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token`, so the jobs run on your Claude subscription.
 - A Slack app from [`pack/templates/slack-app-manifest.yaml`](./pack/templates/slack-app-manifest.yaml), invited to the source channel.
 - An issue-tracker adapter (a skill, an MCP server, or `gh` for GitHub Issues) and a control adapter that can drive your app.

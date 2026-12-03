@@ -7,7 +7,8 @@
 #   workflow_dispatch   one report by hand, for the thread-safety test
 # Each report is claimed with a reaction, so no trigger handles a report twice.
 #
-# Secrets: BENNY_SLACK_BOT_TOKEN, and ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN, plus any tracker secret.
+# Secrets: BENNY_SLACK_BOT_TOKEN, CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`, so runs use your Claude
+# subscription), plus any tracker secret.
 
 name: benny
 
@@ -84,7 +85,6 @@ jobs:
           BENNY_SLACK_TOKEN_FILE: ${{ runner.temp }}/benny/benny-slack-token
           BENNY_ARTIFACT_DIR: ${{ runner.temp }}/benny/artifacts
         with:
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
           plugin_marketplaces: ${{ env.PSTACK_MARKETPLACE }}
@@ -138,7 +138,6 @@ jobs:
           BENNY_SLACK_TOKEN_FILE: ${{ runner.temp }}/benny/benny-slack-token
           BENNY_ARTIFACT_DIR: ${{ runner.temp }}/benny/artifacts
         with:
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
           plugin_marketplaces: ${{ env.PSTACK_MARKETPLACE }}

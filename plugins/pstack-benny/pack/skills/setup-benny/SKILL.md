@@ -156,10 +156,10 @@ Ask the user to store the secrets in the target repository. They run these thems
 
 ```bash
 gh secret set BENNY_SLACK_BOT_TOKEN
-gh secret set ANTHROPIC_API_KEY
+gh secret set CLAUDE_CODE_OAUTH_TOKEN
 ```
 
-`CLAUDE_CODE_OAUTH_TOKEN`, from `claude setup-token`, can replace `ANTHROPIC_API_KEY`. A tracker adapter that needs a key gets its own secret and an entry in `.claude/automations/benny/mcp.json` or the workflow's environment. A GitHub Issues tracker needs no secret: the jobs have `issues: write`.
+The jobs run on the user's Claude subscription. They make the token with `claude setup-token` in their own terminal; it is good for a year and needs a Pro, Max, Ultra, Team, or Enterprise plan. A tracker adapter that needs a key gets its own secret and an entry in `.claude/automations/benny/mcp.json` or the workflow's environment. A GitHub Issues tracker needs no secret: the jobs have `issues: write`.
 
 Pull requests opened with `GITHUB_TOKEN` do not start other workflows. If the repository's CI must run on Benny's draft pull requests, use a GitHub App token instead and say so in the workflow.
 
