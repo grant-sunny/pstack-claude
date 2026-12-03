@@ -1,0 +1,7 @@
+{
+  "name": "pstack",
+  "displayName": "pstack",
+  "versionSuffix": "-claude.0",
+  "description": "if you want to go fast, go deep first. pstack helps you write less, but higher quality code. rigorous agent workflows you can parallelize with confidence. Native Claude Code port of Cursor's pstack.",
+  "keep": ["$schema", "version", "author", "homepage", "repository", "license", "keywords"]
+}

@@ -1,0 +1,9 @@
+# Upstream paths (relative to upstream/pstack) left out of the build. Prefix match.
+.cursor-plugin/
+.gitignore
+plugin.json
+assets/
+automations/
+docs/harness/
+skills/statechart/scripts/test/
+skills/statechart/scripts/tsconfig.json

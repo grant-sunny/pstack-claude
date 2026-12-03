@@ -1,0 +1,101 @@
+{
+  "$comment": "Mechanical replacements applied in order to every .md file in the build output. Each rule is a JS regex (flags g unless set) and a replacement. Keep rules narrow: anything that needs judgment goes in port/patches/.",
+  "rules": [
+    {
+      "find": "subagent_type: \"poteto-agent\"",
+      "replace": "subagent_type: \"pstack:poteto-agent\""
+    },
+    {
+      "find": "subagent_type: \"comment-sicko\"",
+      "replace": "subagent_type: \"pstack:comment-sicko\""
+    },
+    {
+      "find": "subagent_type: generalPurpose",
+      "replace": "subagent_type: \"general-purpose\""
+    },
+    {
+      "find": "`generalPurpose`",
+      "replace": "`general-purpose`"
+    },
+    {
+      "find": "\\bgeneralPurpose\\b",
+      "replace": "general-purpose"
+    },
+    {
+      "find": "(?<!User)AskQuestion",
+      "replace": "AskUserQuestion"
+    },
+    {
+      "find": "\\ba `Task`",
+      "replace": "an `Agent`"
+    },
+    {
+      "find": "\\ba Task (subagent|tool|call|spawn)",
+      "replace": "an Agent $1"
+    },
+    {
+      "find": "`Task`",
+      "replace": "`Agent`"
+    },
+    {
+      "find": "\\bTask (subagent|tool|call|spawn)",
+      "replace": "Agent $1"
+    },
+    {
+      "find": "\\bTask `(model|subagent_type)`",
+      "replace": "Agent `$1`"
+    },
+    {
+      "find": "\\btodolist tool\\b",
+      "replace": "task list"
+    },
+    {
+      "find": "\\btodo ?list\\b",
+      "replace": "task list"
+    },
+    {
+      "find": "~/\\.cursor/rules/pstack-models\\.mdc",
+      "replace": "~/.claude/rules/pstack-models.md"
+    },
+    {
+      "find": "pstack-models\\.mdc",
+      "replace": "pstack-models.md"
+    },
+    {
+      "find": "an always-applied rule",
+      "replace": "an always-loaded rule"
+    },
+    {
+      "find": "always-applied rule",
+      "replace": "always-loaded rule"
+    },
+    {
+      "find": "~/\\.cursor/skills/",
+      "replace": "~/.claude/skills/"
+    },
+    {
+      "find": "(?<![~\\w])\\.cursor/skills/",
+      "replace": ".claude/skills/"
+    },
+    {
+      "find": "(?<![~\\w])\\.cursor/worktrees/",
+      "replace": ".claude/worktrees/"
+    },
+    {
+      "find": "`claude-opus-5-5-(xhigh|high|medium|low)(?:-fast)?`",
+      "replace": "`opus $1`"
+    },
+    {
+      "find": "`claude-fable-5-2-(xhigh|high|medium|low)`",
+      "replace": "`fable $1`"
+    },
+    {
+      "find": "\\bclaude-opus-5-5-(xhigh|high|medium|low)(?:-fast)?\\b",
+      "replace": "opus $1"
+    },
+    {
+      "find": "\\bclaude-fable-5-2-(xhigh|high|medium|low)\\b",
+      "replace": "fable $1"
+    }
+  ]
+}
