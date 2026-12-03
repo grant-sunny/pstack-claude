@@ -55,7 +55,19 @@ Then rebuild, run the tests and evals, and review `git diff` before committing.
 claude plugin eval plugins/pstack --ablation none --model opus --runs 3 --threshold 1 -j 4 --no-publish
 ```
 
-Opus routes all 13 cases. Sonnet opens perf-issue for the hillclimb case first and sometimes stops there. Results land in `plugins/pstack/evals/results/`, which the next build deletes.
+Opus routes all 13 cases. Sonnet opens perf-issue for the hillclimb case first and sometimes stops there.
+
+`plugins/pstack/evals/workflows/` runs arena, swarm, and interrogate on small scaffolded repositories and checks the subagents they spawn (models, efforts, isolation, judge) and what they produce. They spawn real subagents and need a shell:
+
+```bash
+claude plugin eval plugins/pstack --tag workflow --ablation none --model sonnet --runs 1 --scaffold --allow-tools Bash Write Edit --threshold 1 -j 3 --no-publish
+```
+
+Results land in `plugins/pstack/evals/results/`, which the next build deletes.
+
+## CI
+
+`.github/workflows/ci.yml` checks on every pull request and push to `main` that the built plugins match their sources, then lints, validates, runs the unit tests, and runs the routing evals once each on Opus (about $1.50). Running it by hand with `suite: all` adds the workflow evals. It needs the `ANTHROPIC_API_KEY` secret. `scripts/eval-summary.mjs` turns a `--json` result into the job summary.
 
 ## Try it locally
 
@@ -72,6 +84,15 @@ claude plugin install pstack-benny@pstack-claude   # optional: Benny
 ```
 
 Don't install this alongside `pstack@cursor-plugins`; both use the `pstack` namespace.
+
+To turn pstack on for one repository only, run these from that repository and commit `.claude/settings.json`:
+
+```bash
+claude plugin marketplace add grbellar/pstack-claude --scope project
+claude plugin install pstack@pstack-claude --scope project
+```
+
+Each teammate still has to install it once in their own clone, with the same `install` command, or by trusting the folder in an interactive `claude` session and accepting the plugin it offers. A `claude -p` run in a folder that was never trusted ignores the project's marketplace and loads nothing.
 
 ## Use
 
