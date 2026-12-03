@@ -25,6 +25,9 @@ const read = (p) => readFileSync(p, "utf8");
 // Lines matching these are allowed to mention Cursor (credit, links, history).
 const ALLOW_FILES = new Set(["LICENSE"]);
 const ALLOW_LINE = /github\.com\/cursor\/plugins|cursor\.com\/blog|ported from|Cursor's pstack|upstream/i;
+// Deliberate mentions, listed per file in port/lint-allow.json.
+const ALLOW_EXACT = JSON.parse(read(join(ROOT, "port", "lint-allow.json"))).allow;
+const allowed = (rel, line) => ALLOW_EXACT.some((a) => a.file === rel && line.includes(a.contains));
 
 const RESIDUE = [
   ["Task tool / Task field", /`Task`|\bTask (tool|subagent|call|spawn)\b|\bTask `/],
@@ -37,11 +40,11 @@ const RESIDUE = [
   [".cursor path", /\.cursor\/|\.cursor-plugin|~\/\.cursor/],
   [".mdc / alwaysApply", /\.mdc\b|alwaysApply/],
   ["agent-transcripts", /agent-transcripts/],
-  ["Cursor Automations / routines", /Cursor Automation|\/automate\b|api2\.cursor\.sh|update_state|SendToUser|Grok Bot/],
+  ["Cursor Automations / routines", /Cursor Automation|\/automate\b(?!-)|api2\.cursor\.sh|update_state|SendToUser|Grok Bot/],
   ["Custom Mode / Option+Enter / Agents Window", /Custom Mode|Option\+Enter|[Aa]gents [Ww]indow/],
   ["Cursor Projects / Project worker", /Project worker|Cursor Project/],
   ["cursor-team-kit", /cursor-team-kit/],
-  ["Cursor built-ins", /`?\/?create-skill`?|\bbabysit skill|\/autopilot\b|\/visualize\b|\/in-cloud\b|\/add-plugin\b|image[- ]generation tool/],
+  ["Cursor built-ins", /`?\/?create-skill`?|\bbabysit skill|\/autopilot\b(?!-)|\/visualize\b|\/in-cloud\b|\/add-plugin\b|image[- ]generation tool/],
   ["the word Cursor", /\bCursor\b/],
 ];
 
@@ -103,7 +106,7 @@ for (const path of walk(OUT).filter((p) => p.endsWith(".md"))) {
   const rel = relative(OUT, path);
   if (ALLOW_FILES.has(rel)) continue;
   read(path).split("\n").forEach((line, i) => {
-    if (ALLOW_LINE.test(line)) return;
+    if (ALLOW_LINE.test(line) || allowed(rel, line)) return;
     for (const [key, re] of RESIDUE) if (re.test(line)) hits.get(key).push(`${rel}:${i + 1}`);
   });
 }

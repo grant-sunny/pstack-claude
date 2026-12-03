@@ -138,7 +138,7 @@ for (const skill of skills) {
 const { rules } = JSON.parse(read(join(PORT, "map.json")));
 const compiled = rules.map((r) => ({ re: new RegExp(r.find, r.flags ?? "g"), replace: r.replace }));
 const skillAlt = skills.map((n) => n.replace(/-/g, "\\-")).join("|");
-const slash = new RegExp(`(\`|\\[)/(${skillAlt})(?=[\\s\`\\]])`, "g");
+const slash = new RegExp(`(^|\`|\\[)/(${skillAlt})(?=[\\s\`\\]]|$)`, "gm");
 const LINK = /\]\(([^)\s]+)\)/g;
 const counts = new Map();
 for (const path of walk(OUT).filter((p) => p.endsWith(".md"))) {

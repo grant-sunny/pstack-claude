@@ -40,6 +40,7 @@ Don't install this alongside `pstack@cursor-plugins`; both use the `pstack` name
 
 - Start a task with `/pstack:poteto-mode`, or keep it on every turn by picking the `pstack:poteto-mode` output style (`/output-style`, or `"outputStyle": "pstack:poteto-mode"` in settings). The style replaces Cursor's Custom Mode.
 - Run `/pstack:setup-pstack` once to pick models per role. It writes `~/.claude/rules/pstack-models.md`.
+- `/pstack:setup-pstack`, `/pstack:create-verification-skill`, and other skills that write under `.claude/` or `~/.claude/` need you to approve the write. Claude Code treats those folders as sensitive, and headless (`-p`) runs refuse those writes.
 - The PR watcher (`skills/poteto-mode/scripts/watch-pr/watch-pr`) needs `gh` and Node 22.18 or newer, or Bun.
 
 ## Tests

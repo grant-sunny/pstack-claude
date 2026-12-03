@@ -7,15 +7,15 @@ Start smaller than you think. You don't need many skills on day one, or even thi
 ## Generate your own mode with `/pstack:automate-me`
 
 ```text
-/automate-me
+/pstack:automate-me
 ```
 
-You don't describe your style, because [`/pstack:automate-me`](../../skills/automate-me/SKILL.md) reads it out of your history. It mines your recent transcripts in the active workspace for repeated preferences, in how you like replies, delegation, verification, code, prose, and process, then asks you which patterns are really you. It drafts `.claude/skills/<your-name>-mode/SKILL.md` through Cursor's built-in `create-skill` flow, runs the draft through [`/pstack:unslop`](../../skills/unslop/SKILL.md), and opens a PR from a worktree so you review it like any other change.
+You don't describe your style, because [`/pstack:automate-me`](../../skills/automate-me/SKILL.md) reads it out of your history. It mines your recent transcripts in the active workspace for repeated preferences, in how you like replies, delegation, verification, code, prose, and process, then asks you which patterns are really you. It drafts `.claude/skills/<your-name>-mode/SKILL.md` through the `skill-creator` skill, runs the draft through [`/pstack:unslop`](../../skills/unslop/SKILL.md), and opens a PR from a worktree so you review it like any other change.
 
 Run it again whenever your habits drift:
 
 ```text
-/automate-me update my mode skill with everything since its last edit
+/pstack:automate-me update my mode skill with everything since its last edit
 ```
 
 Update mode mines only the history since the skill last changed. It keeps rules you haven't contradicted, revises the ones with new evidence, and adds sections only for new patterns.
@@ -25,7 +25,7 @@ Update mode mines only the history since the skill last changed. It keeps rules 
 Right after a task that taught you something, run:
 
 ```text
-/reflect that took way too long. capture what we learned so the next run doesn't repeat it.
+/pstack:reflect that took way too long. capture what we learned so the next run doesn't repeat it.
 ```
 
 [`/pstack:reflect`](../../skills/reflect/SKILL.md) reads the transcript, keeps only lessons that would change a future agent's work, and sorts the proposals into `Accepted`, `Rejected`, and `Backlog`. It waits for your approval before any skill changes. Approve a proposal only if it would change a future decision. One weird session is an anecdote, not a rule.
@@ -42,7 +42,7 @@ When you correct agents for the same mistake again and again, the fix belongs in
 Human review isn't on the list. A reviewer who must catch the same mistake on every PR is the problem this fixes. [`/pstack:correct`](../../skills/correct/SKILL.md) does the work:
 
 ```text
-/correct agents keep calling the database client directly instead of going through the repository layer
+/pstack:correct agents keep calling the database client directly instead of going through the repository layer
 ```
 
 It reads recent commits, reverts, review comments, and comments that explain workarounds, then groups the mistakes into classes. A class counts once it has happened twice. It fixes the most frequent classes one commit each, at the highest level that works, and proves each new check fails on a real past mistake. It also keeps a table in the agent instruction file that pairs each rule with what enforces it, so a rule that nothing enforces shows up as a repeat. The reply lists each class with its evidence, the level chosen, and why a higher level didn't work.
@@ -54,10 +54,10 @@ Run it with no argument and it finds the classes from history on its own. `/psta
 When you already know the workflow you want to capture:
 
 ```text
-/poteto-mode write a skill for verifying database migrations in this repo
+/pstack:poteto-mode write a skill for verifying database migrations in this repo
 ```
 
-Writing a skill matches the [Authoring or modifying a skill playbook](../../skills/poteto-mode/playbooks/authoring-a-skill.md), which routes through Cursor's built-in `create-skill`, validates the frontmatter and links, and ships the result through the Opening a PR playbook. Agent-facing prose has a higher bar than human prose, because an unhelpful sentence becomes an instruction some future agent follows. Let the playbook hold that bar rather than writing a `SKILL.md` freehand.
+Writing a skill matches the [Authoring or modifying a skill playbook](../../skills/poteto-mode/playbooks/authoring-a-skill.md), which routes through the `skill-creator` skill, validates the frontmatter and links, and ships the result through the Opening a PR playbook. Agent-facing prose has a higher bar than human prose, because an unhelpful sentence becomes an instruction some future agent follows. Let the playbook hold that bar rather than writing a `SKILL.md` freehand.
 
 Two special cases have their own generators. A skill that must drive your app and prove behavior is a verification skill, so use [`/pstack:create-verification-skill`](../../skills/create-verification-skill/SKILL.md) and [`/pstack:maintain-verification-skill`](../../skills/maintain-verification-skill/SKILL.md) instead. A skill that checks a property of your code with a model checker, a proof, or another verifier is a formal verification skill, so use [`/pstack:create-formal-verification-skill`](../../skills/create-formal-verification-skill/SKILL.md) and [`/pstack:maintain-formal-verification-skill`](../../skills/maintain-formal-verification-skill/SKILL.md). [Verify and ship](./06-verify-and-ship.md#prove-a-property-with-a-formal-verification-skill) covers both kinds.
 
@@ -66,7 +66,7 @@ Two special cases have their own generators. A skill that must drive your app an
 Skills aren't the only prose you ship. For docs, RFCs, readmes, PR descriptions, and commit messages:
 
 ```text
-/technical-writing review the readme changes
+/pstack:technical-writing review the readme changes
 ```
 
 [`/pstack:technical-writing`](../../skills/technical-writing/SKILL.md) applies a layered standard. Its goal is prose that a tired engineer understands on the first read. It picks the document's mode first (tutorial, how-to, reference, or explanation), then works sentence by sentence: who does what, one thought per sentence, nothing readable two ways. Use it to review what you or an agent just wrote, or name it up front when you ask for a doc.
@@ -76,13 +76,13 @@ Skills aren't the only prose you ship. For docs, RFCs, readmes, PR descriptions,
 A skill edit affects every future session, so test it like the experiment it is. The same goes for adopting someone else's skill. Check that it makes the agent better on your work before you keep it.
 
 ```text
-/poteto-mode run the eval playbook on this skill change. same task for both variants, candidates stay blind.
+/pstack:poteto-mode run the eval playbook on this skill change. same task for both variants, candidates stay blind.
 ```
 
 When a skill keeps missing and you know what it should do, change and test it in one task:
 
 ```text
-/poteto-mode update the review skill so it flags missing migrations, and eval the change.
+/pstack:poteto-mode update the review skill so it flags missing migrations, and eval the change.
 ```
 
 Asking for the eval up front keeps the edit honest. A fix written from one bad session tends to overfit that session, and over many edits the skill drifts. The eval catches the drift before it ships.

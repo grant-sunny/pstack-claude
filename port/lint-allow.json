@@ -1,0 +1,17 @@
+{
+  "_comment": "Lines that mention Cursor on purpose (attribution, upstream author's own words). Each entry: a built file and a substring of the allowed line.",
+  "allow": [
+    { "file": "README.md", "contains": "i've worked with millions of lines of code at Meta, Netflix, and Cursor" },
+    { "file": "README.md", "contains": "these are the same skills i use every day to ship high quality code at Cursor" },
+    { "file": "README.md", "contains": "**cursor gives you the best of all worlds.**" },
+    { "file": "README.md", "contains": "this is the claude code port of pstack" },
+    { "file": "README.md", "contains": "don't install this alongside `pstack@cursor-plugins`" },
+    { "file": "README.md", "contains": "where pstack used a cursor-only feature" },
+    { "file": "README.md", "contains": "come from cursor's `cursor-team-kit` plugin (MIT)" },
+    { "file": "README.md", "contains": "it runs on cursor automations, so this port leaves it out" },
+    { "file": "docs/guide/01-setup.md", "contains": "This guide comes from pstack, which was built for Cursor." },
+    { "file": "docs/guide/05-build-and-clean.md", "contains": "This port bundles `/pstack:deslop` from Cursor's `cursor-team-kit` plugin." },
+    { "file": "docs/guide/07-overnight.md", "contains": "It runs on Cursor Automations, so this port leaves it out for now." },
+    { "file": "skills/poteto-help/SKILL.md", "contains": "This is the Claude Code port of pstack, which was built for Cursor." }
+  ]
+}
