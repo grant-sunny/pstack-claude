@@ -9,7 +9,7 @@
  
  ```text
 -/add-plugin pstack
-+/plugin marketplace add grbellar/pstack-claude
++/plugin marketplace add grant-sunny/pstack-claude
 +/plugin install pstack@pstack-claude
  ```
  

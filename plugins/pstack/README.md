@@ -12,12 +12,12 @@ there's a growing sense that ai writes too much slop code. i agree. i don't want
 
 fork it. improve it. make it yours. PRs are welcome! 
 
-> **this is the claude code port of pstack**, maintained at [grbellar/pstack-claude](https://github.com/grbellar/pstack-claude), not by poteto. the notes above are poteto's and were written for cursor. the sections below are adapted for claude code.
+> **this is the claude code port of pstack**, maintained at [grant-sunny/pstack-claude](https://github.com/grant-sunny/pstack-claude), not by poteto. the notes above are poteto's and were written for cursor. the sections below are adapted for claude code.
 
 ## install
 
 ```bash
-/plugin marketplace add grbellar/pstack-claude
+/plugin marketplace add grant-sunny/pstack-claude
 /plugin install pstack@pstack-claude
 ```
 
@@ -274,7 +274,7 @@ when a default changes, a rule written before the change still pins the old defa
 
 ## automations
 
-upstream pstack ships a dormant benny automation pack that triages slack issue reports, then reproduces and fixes confirmed bugs. in this port it is a separate plugin, `pstack-benny`, that runs the two automations as github actions jobs. install it with `claude plugin install pstack-benny@pstack-claude` and run `/pstack-benny:setup-benny` in the repository that will run them. see [its readme](https://github.com/grbellar/pstack-claude/blob/main/plugins/pstack-benny/README.md).
+upstream pstack ships a dormant benny automation pack that triages slack issue reports, then reproduces and fixes confirmed bugs. in this port it is a separate plugin, `pstack-benny`, that runs the two automations as github actions jobs. install it with `claude plugin install pstack-benny@pstack-claude` and run `/pstack-benny:setup-benny` in the repository that will run them. see [its readme](https://github.com/grant-sunny/pstack-claude/blob/main/plugins/pstack-benny/README.md).
 
 ## license
 

@@ -15,7 +15,7 @@ the files in this directory are dormant setup and automation sources. they do no
 ```json
 {
 	"extraKnownMarketplaces": {
-		"pstack-claude": { "source": { "source": "github", "repo": "grbellar/pstack-claude" } }
+		"pstack-claude": { "source": { "source": "github", "repo": "grant-sunny/pstack-claude" } }
 	},
 	"enabledPlugins": {
 		"pstack@pstack-claude": true

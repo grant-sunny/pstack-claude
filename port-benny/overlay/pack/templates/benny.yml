@@ -35,7 +35,7 @@ env:
   BENNY_LOOKBACK_MINUTES: "60"
   BENNY_MAX_REPORTS: "5"
   BENNY_CONFIG: ".claude/benny/configuration.yaml"
-  PSTACK_MARKETPLACE: "https://github.com/grbellar/pstack-claude.git"
+  PSTACK_MARKETPLACE: "https://github.com/grant-sunny/pstack-claude.git"
   BENNY_GUARD: '{"hooks":{"PreToolUse":[{"matcher":"*","hooks":[{"type":"command","command":"node \"$CLAUDE_PROJECT_DIR/.claude/automations/benny/scripts/benny-guard.mjs\""}]}]}}'
 
 jobs:

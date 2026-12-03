@@ -7,7 +7,7 @@ Ported from the benny automation pack in [pstack](https://github.com/cursor/plug
 ## Install
 
 ```bash
-claude plugin marketplace add grbellar/pstack-claude
+claude plugin marketplace add grant-sunny/pstack-claude
 claude plugin install pstack-benny@pstack-claude
 ```
 

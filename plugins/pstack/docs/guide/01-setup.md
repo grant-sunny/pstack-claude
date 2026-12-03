@@ -7,7 +7,7 @@ In this page you install the plugin, pick which models pstack uses, and run your
 In Claude Code, run:
 
 ```text
-/plugin marketplace add grbellar/pstack-claude
+/plugin marketplace add grant-sunny/pstack-claude
 /plugin install pstack@pstack-claude
 ```
 

@@ -40,7 +40,7 @@ Merge these entries into the existing JSON:
 ```json
 {
 	"extraKnownMarketplaces": {
-		"pstack-claude": { "source": { "source": "github", "repo": "grbellar/pstack-claude" } }
+		"pstack-claude": { "source": { "source": "github", "repo": "grant-sunny/pstack-claude" } }
 	},
 	"enabledPlugins": {
 		"pstack@pstack-claude": true

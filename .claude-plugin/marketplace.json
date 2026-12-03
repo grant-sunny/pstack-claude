@@ -1,8 +1,8 @@
 {
   "name": "pstack-claude",
   "owner": {
-    "name": "grbellar",
-    "url": "https://github.com/grbellar"
+    "name": "grant-sunny",
+    "url": "https://github.com/grant-sunny"
   },
   "description": "Native Claude Code port of Cursor's pstack plugin and its benny automation pack.",
   "plugins": [

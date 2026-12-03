@@ -78,7 +78,7 @@ claude --plugin-dir plugins/pstack
 ## Install from this repo
 
 ```bash
-claude plugin marketplace add grbellar/pstack-claude
+claude plugin marketplace add grant-sunny/pstack-claude
 claude plugin install pstack@pstack-claude
 claude plugin install pstack-benny@pstack-claude   # optional: Benny
 ```
@@ -88,7 +88,7 @@ Don't install this alongside `pstack@cursor-plugins`; both use the `pstack` name
 To turn pstack on for one repository only, run these from that repository and commit `.claude/settings.json`:
 
 ```bash
-claude plugin marketplace add grbellar/pstack-claude --scope project
+claude plugin marketplace add grant-sunny/pstack-claude --scope project
 claude plugin install pstack@pstack-claude --scope project
 ```
 
