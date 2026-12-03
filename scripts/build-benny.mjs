@@ -18,6 +18,8 @@ const arg = (name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : unde
 const OUT = arg("--out") ?? join(ROOT, "plugins", "pstack-benny");
 const SKIP_PATCH = arg("--skip-patch");
 const QUIET = argv.includes("--quiet");
+const KEEP_GOING = argv.includes("--keep-going"); // as in build.mjs
+const problems = [];
 
 const walk = (dir) =>
   readdirSync(dir).flatMap((name) => {
@@ -79,15 +81,25 @@ cpSync(join(UP_PSTACK, "LICENSE"), join(OUT, "LICENSE"));
 // 5. Hand patches, applied last.
 const PATCHES = join(PORT, "patches");
 const patches = existsSync(PATCHES) ? readdirSync(PATCHES).filter((p) => p.endsWith(".patch") && p !== SKIP_PATCH).sort() : [];
+const REJECTS = join(ROOT, ".sync", "rejects");
 for (const p of patches) {
+  const rej = join(REJECTS, `benny__${p.replace(/\.patch$/, "")}.rej`);
+  if (KEEP_GOING) mkdirSync(REJECTS, { recursive: true });
   try {
-    execFileSync("patch", ["-p1", "-s", "-N", "-r", "-", "-d", OUT, "-i", join(PATCHES, p)], { stdio: "pipe" });
+    execFileSync("patch", ["-p1", "-s", "-N", "-r", KEEP_GOING ? rej : "-", "-d", OUT, "-i", join(PATCHES, p)], { stdio: "pipe" });
   } catch (e) {
-    console.error(`patch failed: port-benny/patches/${p}\n${e.stdout}${e.stderr}`);
-    process.exit(1);
+    if (!KEEP_GOING) {
+      console.error(`patch failed: port-benny/patches/${p}\n${e.stdout}${e.stderr}`);
+      process.exit(1);
+    }
+    problems.push(`patch failed: port-benny/patches/${p} (rejected hunks: ${relative(ROOT, rej)})`);
   }
 }
 
-if (QUIET) process.exit(0);
-console.log(`built plugins/pstack-benny (version ${manifest.version}), patches: ${patches.length}`);
-for (const [re, n] of counts) console.log(`  ${String(n).padStart(4)}  ${re}`);
+for (const p of problems) console.error(`PROBLEM ${p}`);
+if (!QUIET) {
+  console.log(`built plugins/pstack-benny (version ${manifest.version}), patches: ${patches.length}`);
+  for (const [re, n] of counts) console.log(`  ${String(n).padStart(4)}  ${re}`);
+  for (const r of rules.filter((r) => !counts.has(r.find))) console.log(`  unused map rule: ${r.find}`);
+}
+if (problems.length) process.exit(2);

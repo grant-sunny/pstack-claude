@@ -21,7 +21,9 @@ Both are generated. Do not edit them by hand.
 - `scripts/lint.mjs`: checks frontmatter and reports leftover Cursor terms (`--strict` fails on them, `--files` lists lines, `--plugin pstack-benny` lints Benny).
 - `port-benny/`: the same pieces for `plugins/pstack-benny/` (`map.json`, `patches/`, `overlay/`, `manifest.json`, `lint-allow.json`). Its overlay holds the `benny-slack` MCP server, the poller, the guard hook, and the workflow template.
 - `scripts/build-benny.mjs`: builds `plugins/pstack-benny/` from `upstream/pstack/automations/benny/`.
-- `scripts/save-patch.mjs`: saves a hand edit in a built plugin as a patch (`--plugin pstack-benny` for Benny).
+- `scripts/save-patch.mjs`: saves a hand edit in a built plugin as a patch (`--plugin pstack-benny` for Benny). A patch writes `{{UPSTREAM_REF}}` where the pinned upstream commit goes, so moving the pin does not break it.
+- `scripts/sync-upstream.mjs`: moves `upstream/` to another cursor/plugins commit and reports what needs a hand.
+- `port/overlay/evals/`: the `claude plugin eval` suite, built into `plugins/pstack/evals/`.
 
 ## Build
 
@@ -29,6 +31,31 @@ Both are generated. Do not edit them by hand.
 node scripts/build.mjs && node scripts/lint.mjs && claude plugin validate plugins/pstack --strict
 node scripts/build-benny.mjs && node scripts/lint.mjs --plugin pstack-benny --strict && claude plugin validate plugins/pstack-benny --strict
 ```
+
+## Sync with upstream
+
+```bash
+node scripts/sync-upstream.mjs          # or a commit, tag, or branch of cursor/plugins
+```
+
+It replaces `upstream/pstack` and the three vendored team-kit skills, writes `upstream/REF`, lists upstream files added, removed, and changed (marking the ones a port patch covers), then builds both plugins with `--keep-going` and lints them. It exits 2 when something needs a hand:
+
+- A failed patch: its rejected hunks are in `.sync/rejects/`. Edit the built file into the port you want, then `node scripts/save-patch.mjs [--plugin pstack-benny] <path>`.
+- New Cursor residue: add a `map.json` rule, a patch, or a `lint-allow.json` entry.
+- A new skill: read it whole and port it like the others. A removed skill: drop its patch.
+- A changed file that carries a patch: the patch can still apply while the upstream change makes it wrong, so read the upstream diff.
+
+Then rebuild, run the tests and evals, and review `git diff` before committing.
+
+## Evals
+
+`plugins/pstack/evals/routing/` has one case per poteto-mode playbook. Each sends `/pstack:poteto-mode <task>` as a dry run and checks, from the tool calls, that the run opened the right playbook and at most one other.
+
+```bash
+claude plugin eval plugins/pstack --ablation none --model opus --runs 3 --threshold 1 -j 4 --no-publish
+```
+
+Opus routes all 13 cases. Sonnet opens perf-issue for the hillclimb case first and sometimes stops there. Results land in `plugins/pstack/evals/results/`, which the next build deletes.
 
 ## Try it locally
 

@@ -7,12 +7,13 @@
 // Only edit files that came from upstream this way; port-only files go in <port>/overlay/.
 
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const REF = readFileSync(join(ROOT, "upstream", "REF"), "utf8").trim();
 const args = process.argv.slice(2);
 const PLUGIN = args[0] === "--plugin" ? args.splice(0, 2)[1] : "pstack";
 const TARGETS = {
@@ -46,7 +47,8 @@ for (const rel of files) {
     rmSync(dst, { force: true });
     console.log(`${rel}: no change, no patch`);
   } else if (d.status === 1) {
-    writeFileSync(dst, d.stdout);
+    // Store the pinned upstream commit as a placeholder; the build fills in the current one.
+    writeFileSync(dst, d.stdout.replaceAll(REF, "{{UPSTREAM_REF}}"));
     console.log(`${rel}: wrote ${port}/patches/${name} (${d.stdout.split("\n").filter((l) => /^[+-][^+-]/.test(l)).length} changed lines)`);
   } else {
     console.error(d.stderr);

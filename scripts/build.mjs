@@ -19,6 +19,9 @@ const arg = (name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : unde
 const OUT = arg("--out") ?? join(ROOT, "plugins", "pstack");
 const SKIP_PATCH = arg("--skip-patch");
 const QUIET = argv.includes("--quiet");
+// --keep-going: apply every patch even after one fails, save rejects under .sync/rejects/, exit 2 at the end.
+const KEEP_GOING = argv.includes("--keep-going");
+const problems = [];
 const REF = readFileSync(join(ROOT, "upstream", "REF"), "utf8").trim();
 const GITHUB = `https://github.com/cursor/plugins/blob/${REF}/pstack`;
 const KIT_SKILLS = ["deslop", "control-ui", "control-cli"];
@@ -164,15 +167,24 @@ for (const path of walk(OUT).filter((p) => p.endsWith(".md"))) {
 }
 
 // 8. Hand patches: one unified diff per output file, port/patches/<path with / as __>.patch,
-// made by scripts/save-patch.mjs. Applied last, so they patch the mapped text.
+// made by scripts/save-patch.mjs. Applied last, so they patch the mapped text. {{UPSTREAM_REF}} in a patch
+// stands for upstream/REF.
 const PATCHES = join(PORT, "patches");
 const patches = existsSync(PATCHES) ? readdirSync(PATCHES).filter((p) => p.endsWith(".patch") && p !== SKIP_PATCH).sort() : [];
+const REJECTS = join(ROOT, ".sync", "rejects");
 for (const p of patches) {
+  const rej = join(REJECTS, `${p.replace(/\.patch$/, "")}.rej`);
+  if (KEEP_GOING) mkdirSync(REJECTS, { recursive: true });
   try {
-    execFileSync("patch", ["-p1", "-s", "-N", "-r", "-", "-d", OUT, "-i", join(PATCHES, p)], { stdio: "pipe" });
+    // Patches say {{UPSTREAM_REF}} where the pinned upstream commit goes, so a sync does not break them.
+    const text = read(join(PATCHES, p)).replaceAll("{{UPSTREAM_REF}}", REF);
+    execFileSync("patch", ["-p1", "-s", "-N", "-r", KEEP_GOING ? rej : "-", "-d", OUT], { input: text, stdio: ["pipe", "pipe", "pipe"] });
   } catch (e) {
-    console.error(`patch failed: port/patches/${p}\n${e.stdout}${e.stderr}`);
-    process.exit(1);
+    if (!KEEP_GOING) {
+      console.error(`patch failed: port/patches/${p}\n${e.stdout}${e.stderr}`);
+      process.exit(1);
+    }
+    problems.push(`patch failed: port/patches/${p} (rejected hunks: ${relative(ROOT, rej)})`);
   }
 }
 
@@ -182,22 +194,36 @@ let body = splitFrontmatter(read(join(OUT, style.source))).body;
 for (const [find, replace] of style.replace) {
   const hits = body.split(find).length - 1;
   if (hits !== 1) {
-    console.error(`output-style.json: expected one match, found ${hits}: ${find}`);
-    process.exit(1);
+    const msg = `output-style.json: expected one match, found ${hits}: ${find}`;
+    if (!KEEP_GOING) {
+      console.error(msg);
+      process.exit(1);
+    }
+    problems.push(msg);
+    continue;
   }
   body = body.replace(find, () => replace);
 }
 for (const bad of style.forbid)
   if (body.includes(bad)) {
-    console.error(`output-style.json: built style still contains "${bad}"; add a replacement`);
-    process.exit(1);
+    const msg = `output-style.json: built style still contains "${bad}"; add a replacement`;
+    if (!KEEP_GOING) {
+      console.error(msg);
+      process.exit(1);
+    }
+    problems.push(msg);
   }
 const fm = Object.entries(style.frontmatter)
   .map(([k, v]) => `${k}: ${typeof v === "string" ? JSON.stringify(v) : v}`)
   .join("\n");
 write(join(OUT, style.target), `---\n${fm}\n---\n${body.startsWith("\n") ? "" : "\n"}${body}`);
 
-if (QUIET) process.exit(0);
-console.log(`built plugins/pstack from cursor/plugins@${REF.slice(0, 7)}`);
-console.log(`  skills: ${skills.length}, route line added to ${routed.length}, patches: ${patches.length}`);
-for (const [re, n] of counts) console.log(`  ${String(n).padStart(4)}  ${re}`);
+const unused = compiled.filter(({ re }) => !counts.has(re.source)).map(({ re }) => re.source);
+for (const p of problems) console.error(`PROBLEM ${p}`);
+if (!QUIET) {
+  console.log(`built plugins/pstack from cursor/plugins@${REF.slice(0, 7)}`);
+  console.log(`  skills: ${skills.length}, route line added to ${routed.length}, patches: ${patches.length}`);
+  for (const [re, n] of counts) console.log(`  ${String(n).padStart(4)}  ${re}`);
+  for (const re of unused) console.log(`  unused map rule: ${re}`);
+}
+if (problems.length) process.exit(2);
